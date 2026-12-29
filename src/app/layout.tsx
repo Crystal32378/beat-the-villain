@@ -10,7 +10,7 @@ const notoSerifTC = Noto_Serif_TC({
 });
 
 export const metadata: Metadata = {
-  title: "線上打小人出氣筒 · 驚蟄祭壇",
+  title: "Beat the Villain · 線上打小人出氣筒",
   description:
     "驚蟄時節，線上打小人出氣筒。輸入讓你勞氣的人事物，用拖鞋、長針、九節鞭、桃木劍拍打紙人，咒語飄動、紙人顫抖，舒緩心頭之火。",
   keywords: [
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     icon: "/favicon.svg",
   },
   openGraph: {
-    title: "線上打小人出氣筒 · 驚蟄祭壇",
-    description: "驚蟄時節線上打小人，掃走晦氣、迎來好運。",
+    title: "Beat the Villain · 線上打小人出氣筒",
+    description: "A playful digital folk ritual for letting off steam. 驚蟄打小人，掃走晦氣、迎來好運。",
     type: "website",
   },
 };

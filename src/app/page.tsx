@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { translate, type Language } from '@/lib/locale'
 
 /* =========================================================================
    資料常量
@@ -464,12 +465,12 @@ function PaperFigure({
           x="90"
           y="130"
           textAnchor="middle"
-          fontSize="11"
+          fontSize={name.length > 9 ? "7" : name.length > 5 ? "9" : "11"}
           fontFamily="var(--font-noto-serif-tc), serif"
           fontWeight="700"
           fill="#1a0808"
         >
-          {name.slice(0, 5)}
+          {name.length > 16 ? name.slice(0, 13) + '…' : name}
         </text>
 
         {/* 雙手 */}
@@ -637,6 +638,26 @@ function SmokeColumn({ offset = 0 }: { offset?: number }) {
    ========================================================================= */
 
 export default function Home() {
+  const [language, setLanguage] = useState<Language>('zh-TW')
+  const t = (key: string) => translate(language, key)
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get('lang')
+    let saved: string | null = null
+    try { saved = localStorage.getItem('beat-the-villain-language') } catch { /* storage unavailable */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLanguage(query === 'en' || query === 'zh-TW' ? query : saved === 'en' ? 'en' : 'zh-TW')
+  }, [])
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
+  const selectLanguage = (next: Language) => {
+    setLanguage(next)
+    try { localStorage.setItem('beat-the-villain-language', next) } catch { /* storage unavailable */ }
+    const url = new URL(window.location.href)
+    url.searchParams.set('lang', next)
+    window.history.replaceState(null, '', url)
+  }
+
   // 小人名稱
   const [villainName, setVillainName] = useState('小人')
   const [committedName, setCommittedName] = useState('小人')
@@ -907,7 +928,7 @@ export default function Home() {
         return next
       })
     },
-    []
+    [setBlessingOpen]
   )
 
   // 怒氣爆發（手動觸發：滿 100 後按鈕可按，真正五連擊，再歸零）
@@ -1040,18 +1061,25 @@ export default function Home() {
       <div className="relative z-10 w-full max-w-2xl mx-auto px-4 py-6 flex-1 flex flex-col">
         {/* ====== 標題 ====== */}
         <header className="text-center mb-5 animate-fade-in-up">
+          <div className="flex justify-end gap-2 mb-3" aria-label="Language / 語言">
+            {(['zh-TW', 'en'] as const).map((lang) => (
+              <button key={lang} aria-pressed={language === lang} onClick={() => selectLanguage(lang)} className={`px-3 py-1.5 rounded-full text-xs border ${language === lang ? 'border-[#d4a017] text-[#d4a017]' : 'border-[#b8a08a] text-[#b8a08a]'}`}>
+                {lang === 'en' ? 'English' : '繁體中文'}
+              </button>
+            ))}
+          </div>
           <div className="flex items-center justify-center gap-2 mb-2">
             <span className="text-[#c41e3a]" style={{ textShadow: '0 0 8px rgba(196,30,58,0.6)' }}>◆</span>
-            <span className="text-xs tracking-[0.3em] text-[#b8a08a]">驚蟄時節 · 線上祭壇</span>
+            <span className="text-xs tracking-[0.3em] text-[#b8a08a]">{t('驚蟄時節 · 線上祭壇')}</span>
             <span className="text-[#c41e3a]" style={{ textShadow: '0 0 8px rgba(196,30,58,0.6)' }}>◆</span>
           </div>
           <h1
             className="animate-title-shine text-3xl sm:text-4xl font-black tracking-[0.1em] text-[#d4a017]"
           >
-            線上打小人出氣筒
+            {t('線上打小人出氣筒')}
           </h1>
           <p className="mt-2 text-sm text-[#b8a08a]">
-            拖鞋一拍，晦氣消散 · 一邊打一邊唸咒，讓你心頭之火化作青煙
+            {t('拖鞋一拍，晦氣消散 · 一邊打一邊唸咒，讓你心頭之火化作青煙')}
           </p>
         </header>
 
@@ -1068,9 +1096,9 @@ export default function Home() {
                   setInputValue('')
                 }
               }}
-              placeholder={`輸入要打的小人名（當前：${committedName}）`}
-              maxLength={12}
-              className="flex-1 bg-[rgba(139,0,0,0.25)] border border-[rgba(212,160,23,0.25)] rounded-lg px-4 py-2.5 text-[#f5e6d0] placeholder-[#b8a08a] focus:outline-none focus:border-[#d4a017] focus:ring-1 focus:ring-[#d4a017] transition"
+              placeholder={language === 'en' ? `Paper figure: ${t(committedName)}` : `輸入要打的小人名（當前：${committedName}）`}
+              maxLength={language === 'en' ? 24 : 12}
+              className="min-w-0 flex-1 bg-[rgba(139,0,0,0.25)] border border-[rgba(212,160,23,0.25)] rounded-lg px-4 py-2.5 text-[#f5e6d0] placeholder-[#b8a08a] focus:outline-none focus:border-[#d4a017] focus:ring-1 focus:ring-[#d4a017] transition"
             />
             <button
               onClick={() => {
@@ -1079,13 +1107,13 @@ export default function Home() {
               }}
               className="px-4 py-2.5 rounded-lg bg-gradient-to-b from-[#d4a017] to-[#8b6914] text-[#1a0808] font-bold hover:brightness-110 active:scale-95 transition shadow-lg"
             >
-              立小人
+              {t('立小人')}
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {PRESET_VILLAINS.map((v) => (
               <button
-                key={v.label}
+                key={t(v.label)}
                 onClick={() => commitVillain(v.label)}
                 className={`px-3 py-1.5 rounded-full text-xs border transition active:scale-95 ${
                   committedName === v.label
@@ -1094,7 +1122,7 @@ export default function Home() {
                 }`}
               >
                 <span className="mr-1">{v.emoji}</span>
-                {v.label}
+                {t(v.label)}
               </button>
             ))}
           </div>
@@ -1105,7 +1133,7 @@ export default function Home() {
           ref={altarRef}
           role="button"
           tabIndex={0}
-          aria-label="打小人祭壇，按 Enter 或 Space 出手，或點擊任意位置出手"
+          aria-label={t('打小人祭壇，按 Enter 或 Space 出手，或點擊任意位置出手')}
           className="relative noise-overlay paper-texture rounded-2xl border border-[rgba(212,160,23,0.3)] overflow-hidden mb-4 select-none focus:outline-none focus:ring-2 focus:ring-[#d4a017] focus:ring-offset-2 focus:ring-offset-[#1a0808]"
           style={{
             background:
@@ -1170,7 +1198,7 @@ export default function Home() {
           {/* 中央：紙人 */}
           <div className="absolute inset-0 flex items-center justify-center z-10 pb-12">
             <div className="relative">
-              <PaperFigure name={committedName} stage={stage} shaking={shaking} />
+              <PaperFigure name={t(committedName)} stage={stage} shaking={shaking} />
 
               {/* 蓋印「已打」 */}
               {stamped && (
@@ -1190,8 +1218,8 @@ export default function Home() {
                   }}
                 >
                   <div className="text-center">
-                    <div className="text-[#f5e6d0] font-black text-2xl leading-none">已打</div>
-                    <div className="text-[#f5e6d0] text-[9px] mt-1 opacity-90">驚蟄祭壇印</div>
+                    <div className="text-[#f5e6d0] font-black text-2xl leading-none">{t('已打')}</div>
+                    <div className="text-[#f5e6d0] text-[9px] mt-1 opacity-90">{t('驚蟄祭壇印')}</div>
                   </div>
                 </div>
               )}
@@ -1240,7 +1268,7 @@ export default function Home() {
           {floatingTexts.map((t) => (
             <div
               key={t.id}
-              className={`absolute z-40 pointer-events-none font-bold whitespace-nowrap ${
+              className={`absolute z-40 pointer-events-none font-bold whitespace-normal text-center break-words ${
                 t.type === 'damage' ? 'animate-damage' : t.type === 'curse-big' ? 'animate-curse' : 'animate-curse'
               }`}
               style={{
@@ -1250,19 +1278,19 @@ export default function Home() {
                 fontSize: `${t.size}px`,
                 textShadow: '0 2px 4px rgba(0,0,0,0.8), 0 0 8px rgba(0,0,0,0.6)',
                 fontFamily: t.type === 'curse' ? 'var(--font-noto-serif-tc), serif' : 'inherit',
-                maxWidth: t.type === 'curse' ? '240px' : 'none',
+                width: t.type === 'damage' ? 'auto' : 'min(200px, 55vw)',
                 transform: 'translate(-50%, 0)',
                 letterSpacing: t.type === 'curse' ? '0.05em' : '0',
               }}
             >
-              {t.text}
+              {translate(language, t.text)}
             </div>
           ))}
 
           {/* 左上：擊打計數 */}
           <div className="absolute top-3 left-3 z-30">
             <div className="bg-[rgba(26,8,8,0.7)] border border-[rgba(212,160,23,0.3)] rounded-lg px-3 py-1.5 backdrop-blur-sm">
-              <div className="text-[10px] text-[#b8a08a] tracking-wider">累積傷害</div>
+              <div className="text-[10px] text-[#b8a08a] tracking-wider">{t('累積傷害')}</div>
               <div className="text-2xl font-black text-[#d4a017] leading-none">{hits}</div>
             </div>
           </div>
@@ -1270,22 +1298,22 @@ export default function Home() {
           {/* 右上：階段標籤 */}
           <div className="absolute top-3 right-3 z-30">
             <div className="bg-[rgba(26,8,8,0.7)] border border-[rgba(212,160,23,0.3)] rounded-lg px-3 py-1.5 backdrop-blur-sm text-right">
-              <div className="text-[10px] text-[#b8a08a] tracking-wider">小人狀態</div>
-              <div className="text-sm font-bold text-[#c41e3a] leading-none mt-0.5">{stageInfo.label}</div>
-              <div className="text-[10px] text-[#b8a08a] mt-0.5">{stageInfo.desc}</div>
+              <div className="text-[10px] text-[#b8a08a] tracking-wider">{t('小人狀態')}</div>
+              <div className="text-sm font-bold text-[#c41e3a] leading-none mt-0.5">{t(stageInfo.label)}</div>
+              <div className="text-[10px] text-[#b8a08a] mt-0.5">{t(stageInfo.desc)}</div>
             </div>
           </div>
 
           {/* 底部提示 */}
           <div className="absolute bottom-1 left-1/2 -translate-x-1/2 z-30 text-[10px] text-[#b8a08a] opacity-70 pointer-events-none">
-            輕點祭壇或按 Enter/Space 即可出手
+            {t('輕點祭壇或按 Enter/Space 即可出手')}
           </div>
         </section>
 
         {/* ====== 怒氣條 ====== */}
         <section className="mb-4">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs text-[#b8a08a] tracking-wider">怒氣值</span>
+            <span className="text-xs text-[#b8a08a] tracking-wider">{t('怒氣值')}</span>
             <span className="text-xs font-bold text-[#c41e3a]">{rage} / {RAGE_MAX}</span>
           </div>
           <div className="relative h-4 bg-[rgba(26,8,8,0.6)] border border-[rgba(212,160,23,0.25)] rounded-full overflow-hidden">
@@ -1309,13 +1337,13 @@ export default function Home() {
                 : 'bg-[rgba(139,0,0,0.25)] text-[#b8a08a] border border-[rgba(212,160,23,0.15)] cursor-not-allowed'
             }`}
           >
-            {rage >= RAGE_MAX ? '⚡ 怒氣爆發 · 連環五擊' : `集氣中... 需要 ${RAGE_MAX - rage} 點怒氣`}
+            {rage >= RAGE_MAX ? t('⚡ 怒氣爆發 · 連環五擊') : language === 'en' ? `${RAGE_MAX - rage} points to release` : `集氣中... 需要 ${RAGE_MAX - rage} 點怒氣`}
           </button>
         </section>
 
         {/* ====== 武器選擇 ====== */}
         <section className="mb-4">
-          <div className="text-xs text-[#b8a08a] tracking-wider mb-2">選擇法器</div>
+          <div className="text-xs text-[#b8a08a] tracking-wider mb-2">{t('選擇法器')}</div>
           <div className="grid grid-cols-4 gap-2">
             {WEAPONS.map((w) => (
               <button
@@ -1328,7 +1356,7 @@ export default function Home() {
                 }`}
               >
                 <div className="text-2xl text-center mb-1">{w.icon}</div>
-                <div className="text-[11px] text-center text-[#f5e6d0] font-bold leading-tight">{w.name}</div>
+                <div className="text-[11px] text-center text-[#f5e6d0] font-bold leading-tight">{t(w.name)}</div>
                 <div className="text-[9px] text-center text-[#c41e3a] mt-0.5">-{w.damage} HP</div>
                 {weapon === w.id && (
                   <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#d4a017] border-2 border-[#1a0808]" />
@@ -1337,34 +1365,34 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-2 text-[11px] text-[#b8a08a] text-center">
-            <span className="text-[#d4a017]">{weaponInfo.icon} {weaponInfo.name}</span>
-            ：{weaponInfo.desc}
+            <span className="text-[#d4a017]">{weaponInfo.icon} {t(weaponInfo.name)}</span>
+            {language === 'en' ? ': ' : '：'}{t(weaponInfo.desc)}
           </p>
         </section>
 
         {/* ====== 統計面板 ====== */}
         <section className="mb-4 grid grid-cols-3 gap-2">
           <div className="bg-[rgba(139,0,0,0.25)] border border-[rgba(212,160,23,0.25)] rounded-lg p-3 text-center">
-            <div className="text-[10px] text-[#b8a08a] tracking-wider mb-1">今日已打</div>
+            <div className="text-[10px] text-[#b8a08a] tracking-wider mb-1">{t('今日已打')}</div>
             <div className="text-2xl font-black text-[#d4a017]">{stats.todayHits}</div>
-            <div className="text-[9px] text-[#b8a08a] mt-0.5">下</div>
+            <div className="text-[9px] text-[#b8a08a] mt-0.5">{t('下')}</div>
           </div>
           <div className="bg-[rgba(139,0,0,0.25)] border border-[rgba(212,160,23,0.25)] rounded-lg p-3 text-center">
-            <div className="text-[10px] text-[#b8a08a] tracking-wider mb-1">累計已打</div>
+            <div className="text-[10px] text-[#b8a08a] tracking-wider mb-1">{t('累計已打')}</div>
             <div className="text-2xl font-black text-[#d4a017]">{stats.totalHits}</div>
-            <div className="text-[9px] text-[#b8a08a] mt-0.5">下</div>
+            <div className="text-[9px] text-[#b8a08a] mt-0.5">{t('下')}</div>
           </div>
           <div className="bg-[rgba(139,0,0,0.25)] border border-[rgba(212,160,23,0.25)] rounded-lg p-3 text-center">
-            <div className="text-[10px] text-[#b8a08a] tracking-wider mb-1">已蓋印</div>
+            <div className="text-[10px] text-[#b8a08a] tracking-wider mb-1">{t('已蓋印')}</div>
             <div className="text-2xl font-black text-[#c41e3a]">{stats.villainsBeaten}</div>
-            <div className="text-[9px] text-[#b8a08a] mt-0.5">個</div>
+            <div className="text-[9px] text-[#b8a08a] mt-0.5">{t('個')}</div>
           </div>
         </section>
 
         {/* ====== 痛恨榜 ====== */}
         {ranking.length > 0 && (
           <section className="mb-4">
-            <div className="text-xs text-[#b8a08a] tracking-wider mb-2">痛恨榜 Top 5</div>
+            <div className="text-xs text-[#b8a08a] tracking-wider mb-2">{t('痛恨榜 Top 5')}</div>
             <div className="bg-[rgba(139,0,0,0.25)] border border-[rgba(212,160,23,0.25)] rounded-lg p-3 max-h-48 overflow-y-auto custom-scrollbar">
               {ranking.map(([name, count], i) => (
                 <div key={name} className="flex items-center justify-between py-1.5 border-b border-[rgba(212,160,23,0.1)] last:border-0">
@@ -1372,9 +1400,9 @@ export default function Home() {
                     <span className={`text-sm font-black w-5 text-center ${i === 0 ? 'text-[#ffd700]' : i === 1 ? 'text-[#d4a017]' : i === 2 ? 'text-[#c41e3a]' : 'text-[#b8a08a]'}`}>
                       {i + 1}
                     </span>
-                    <span className="text-sm text-[#f5e6d0]">{name}</span>
+                    <span className="text-sm text-[#f5e6d0]">{t(name)}</span>
                   </div>
-                  <span className="text-xs font-bold text-[#c41e3a]">{count} 下</span>
+                  <span className="text-xs font-bold text-[#c41e3a]">{count} {t('下')}</span>
                 </div>
               ))}
             </div>
@@ -1385,19 +1413,19 @@ export default function Home() {
         <section className="mb-4">
           <details className="bg-[rgba(139,0,0,0.25)] border border-[rgba(212,160,23,0.25)] rounded-lg overflow-hidden">
             <summary className="px-4 py-3 cursor-pointer text-sm font-bold text-[#d4a017] flex items-center justify-between">
-              <span>📜 咒語大全（點擊展開）</span>
-              <span className="text-xs text-[#b8a08a]">{ALL_CURSES.length} 句</span>
+              <span>{t('📜 咒語大全（點擊展開）')}</span>
+              <span className="text-xs text-[#b8a08a]">{ALL_CURSES.length} {t('句')}</span>
             </summary>
             <div className="px-4 pb-3 pt-1 max-h-72 overflow-y-auto custom-scrollbar">
               {Object.entries(CURSES).map(([cat, list]) => (
                 <div key={cat} className="mb-3 last:mb-0">
                   <div className="text-xs font-bold text-[#c41e3a] mb-1.5 border-l-2 border-[#c41e3a] pl-2">
-                    {cat}部咒語
+                    {language === 'en' ? t(cat) : `${cat}部咒語`}
                   </div>
                   <ul className="space-y-1">
                     {list.map((c, i) => (
                       <li key={i} className="text-[12px] text-[#f5e6d0] leading-relaxed pl-3">
-                        · {c}
+                        · {t(c)}
                       </li>
                     ))}
                   </ul>
@@ -1413,24 +1441,23 @@ export default function Home() {
             onClick={handleReset}
             className="flex-1 py-2 rounded-lg bg-[rgba(139,0,0,0.4)] border border-[rgba(212,160,23,0.25)] text-[#b8a08a] text-xs hover:border-[#d4a017] hover:text-[#f5e6d0] transition active:scale-95"
           >
-            🔄 換個小人重新打
+            {t('🔄 換個小人重新打')}
           </button>
           <button
             onClick={() => setSoundOn((v) => !v)}
             className="px-4 py-2 rounded-lg bg-[rgba(139,0,0,0.4)] border border-[rgba(212,160,23,0.25)] text-[#b8a08a] text-xs hover:border-[#d4a017] hover:text-[#f5e6d0] transition active:scale-95"
           >
-            {soundOn ? '🔊 音效' : '🔇 靜音'}
+            {soundOn ? t('🔊 音效') : t('🔇 靜音')}
           </button>
         </section>
 
         {/* ====== 頁尾說明 ====== */}
         <footer className="mt-auto pt-4 pb-2 text-center">
           <p className="text-[11px] text-[#b8a08a] leading-relaxed">
-            驚蟄打小人，是民間傳統習俗，傳說驚蟄日雷聲驚醒冬眠蟲蛇，
-            小人亦在此時活躍，故以拖鞋拍打紙人、唸咒驅趕。
+            {language === 'en' ? 'This digital game is inspired by the folk custom of da siu yan (beating the villain), associated with Jingzhe, the Awakening of Insects. A slipper, paper figures and spoken verses symbolically drive away bad luck.' : '驚蟄打小人，是民間傳統習俗，傳說驚蟄日雷聲驚醒冬眠蟲蛇，小人亦在此時活躍，故以拖鞋拍打紙人、唸咒驅趕。'}
           </p>
           <p className="text-[10px] text-[#7a6557] mt-2">
-            ※ 本網站純娛樂用途，請勿當真 · 統計資料僅儲存於本機瀏覽器
+            {t('※ 本網站純娛樂用途，請勿當真 · 統計資料僅儲存於本機瀏覽器')}
           </p>
         </footer>
       </div>
@@ -1452,17 +1479,16 @@ export default function Home() {
             <div className="absolute bottom-2 right-2 text-[#c41e3a] text-xs">◆</div>
 
             <div className="text-5xl mb-3">🙏</div>
-            <h2 className="text-2xl font-black text-[#d4a017] mb-2 tracking-wider">驚蟄大禮成</h2>
+            <h2 className="text-2xl font-black text-[#d4a017] mb-2 tracking-wider">{t('驚蟄大禮成')}</h2>
             <p className="text-sm text-[#f5e6d0] mb-4 leading-relaxed">
-              「<span className="text-[#c41e3a] font-bold">{committedName}</span>」已被你打得魂飛魄散，
-              小人之煞盡數退散。
+              {language === 'en' ? 'You have dispelled the bad luck represented by ' : '「'}<span className="text-[#c41e3a] font-bold">{t(committedName)}</span>{language === 'en' ? '. May good fortune follow.' : '」已被你打得魂飛魄散，小人之煞盡數退散。'}
             </p>
             <div className="bg-[rgba(212,160,23,0.1)] border border-[rgba(212,160,23,0.3)] rounded-lg p-4 mb-4">
-              <div className="text-xs text-[#b8a08a] mb-1">祭壇祝詞</div>
+              <div className="text-xs text-[#b8a08a] mb-1">{t('祭壇祝詞')}</div>
               <p className="text-sm text-[#f5e6d0] leading-relaxed">
-                小人遠離我，貴人近身來<br />
-                晦氣盡消除，好運跟著走<br />
-                百煞皆退散，福祿自然來
+                {t('小人遠離我，貴人近身來')}<br />
+                {t('晦氣盡消除，好運跟著走')}<br />
+                {t('百煞皆退散，福祿自然來')}
               </p>
             </div>
             <div className="flex gap-2">
@@ -1473,13 +1499,13 @@ export default function Home() {
                 }}
                 className="flex-1 py-2.5 rounded-lg bg-gradient-to-b from-[#d4a017] to-[#8b6914] text-[#1a0808] font-bold hover:brightness-110 active:scale-95 transition"
               >
-                再打一個
+                {t('再打一個')}
               </button>
               <button
                 onClick={() => setBlessingOpen(false)}
                 className="flex-1 py-2.5 rounded-lg bg-[rgba(139,0,0,0.4)] border border-[rgba(212,160,23,0.25)] text-[#b8a08a] hover:text-[#f5e6d0] transition active:scale-95"
               >
-                收工
+                {t('收工')}
               </button>
             </div>
           </div>
